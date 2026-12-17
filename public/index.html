@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5b3cc4">
+  <meta name="color-scheme" content="light dark">
+  <title>خمّن من الإيموجي</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="net" class="net" hidden>الاتصال اتقطع… بنحاول نرجع</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ===== الرئيسية ===== -->
+  <main id="v-home" class="view">
+    <header class="hero">
+      <div class="hero-emoji" aria-hidden="true"><span>🎬</span><span>🤔</span><span>🎵</span></div>
+      <h1>خمّن من الإيموجي</h1>
+      <p class="lead">الحكم يظهر شوية إيموجي، وإنتو تخمّنوا: فيلم؟ أغنية؟ مثل؟ الأسرع والأشطر ياخد النقط.</p>
+    </header>
+
+    <form id="f-join" class="card" autocomplete="off" novalidate>
+      <h2>ادخل كلاعب</h2>
+      <label class="field">
+        <span>اسمك</span>
+        <input id="in-name" maxlength="20" placeholder="مثلًا: محمود" enterkeyhint="next" required>
+      </label>
+      <label class="field">
+        <span>كود الروم</span>
+        <input id="in-code" maxlength="6" placeholder="6 حروف/أرقام" dir="ltr" autocapitalize="characters" spellcheck="false" enterkeyhint="go" required>
+      </label>
+      <p id="join-err" class="err" hidden></p>
+      <button id="b-join" class="btn primary big" type="submit">ادخل الروم</button>
+    </form>
+
+    <div class="or"><span>أو</span></div>
+
+    <button id="b-create" class="btn ghost big" type="button">👑 أنشئ روم وخليك الحكم</button>
+    <button id="b-rehost" class="btn ghost" type="button" hidden></button>
+
+    <section class="how card soft">
+      <h2>إزاي نلعب؟</h2>
+      <ol>
+        <li>الحكم يعمل روم ويبعت الكود أو الرابط للكل.</li>
+        <li>الحكم يظهر السؤال، فيظهر عند الكل في نفس اللحظة.</li>
+        <li>كل واحد يكتب إجابته مرة واحدة (أو يقولها بصوته والحكم يدّيله النقطة).</li>
+        <li>الحكم يكشف الإجابة: المتوسط بـ 100 نقطة، والصعب بـ 150.</li>
+      </ol>
+    </section>
+  </main>
+
+  <!-- ===== الحكم ===== -->
+  <main id="v-host" class="view" hidden>
+    <header class="bar">
+      <div>
+        <div class="bar-title">👑 الحكم</div>
+        <div class="bar-sub"><span id="h-count">0</span> لاعب</div>
+      </div>
+      <button id="h-codebtn" class="code-pill" type="button" title="نسخ الكود">
+        <small>كود الروم</small>
+        <b id="h-code" dir="ltr">------</b>
+      </button>
+    </header>
+
+    <div id="h-hostwarn" class="banner" hidden></div>
+
+    <section class="card invite">
+      <div class="invite-row">
+        <button id="h-share" class="btn primary" type="button">📤 شارك الدعوة</button>
+        <button id="h-copy" class="btn ghost" type="button">🔗 الرابط</button>
+        <button id="h-qr" class="btn ghost" type="button" aria-expanded="false">▦ QR</button>
+      </div>
+      <div id="h-qrbox" class="qrbox" hidden><div id="h-qrcode"></div><p>صوّر الكود بكاميرا الموبايل</p></div>
+    </section>
+
+    <!-- الإعدادات (قبل اللعب وبعد النهاية) -->
+    <section id="h-setup" class="card">
+      <h2>إعدادات اللعبة</h2>
+      <div class="setting">
+        <span class="lbl">المستوى</span>
+        <div class="seg" data-name="level">
+          <button type="button" data-v="medium">متوسط</button>
+          <button type="button" data-v="hard">صعب</button>
+          <button type="button" data-v="mixed" class="on">مخلوط</button>
+        </div>
+      </div>
+      <div class="setting">
+        <span class="lbl">عدد الأسئلة</span>
+        <div class="seg" data-name="count">
+          <button type="button" data-v="10" class="on">10</button>
+          <button type="button" data-v="20">20</button>
+          <button type="button" data-v="all">الكل</button>
+        </div>
+      </div>
+      <div class="setting">
+        <span class="lbl">مؤقّت لكل سؤال</span>
+        <div class="seg wrap" data-name="timer">
+          <button type="button" data-v="0" class="on">من غير</button>
+          <button type="button" data-v="15">15ث</button>
+          <button type="button" data-v="30">30ث</button>
+          <button type="button" data-v="45">45ث</button>
+          <button type="button" data-v="60">60ث</button>
+        </div>
+      </div>
+      <p id="h-poolinfo" class="muted small"></p>
+      <button id="h-start" class="btn primary big" type="button">ابدأ اللعبة ▶</button>
+    </section>
+
+    <!-- النتيجة النهائية عند الحكم -->
+    <section id="h-final" class="card final" hidden></section>
+
+    <!-- اللعب -->
+    <section id="h-play" hidden>
+      <div class="progress"><span id="h-prog">سؤال 1 من 10</span><div class="pbar"><i id="h-pbar"></i></div></div>
+
+      <div class="card qcard">
+        <div class="qmeta"><span id="h-cat" class="tag"></span><span id="h-lvl" class="tag"></span></div>
+        <div id="h-emoji" class="emoji-big"></div>
+        <div class="answer-box">
+          <small>الإجابة (إنت بس اللي شايفها)</small>
+          <b id="h-answer"></b>
+          <span id="h-alts" class="muted small"></span>
+        </div>
+        <div id="h-status" class="status"></div>
+        <div id="h-timer" class="timer" hidden><i></i></div>
+      </div>
+
+      <div class="controls">
+        <button id="h-show" class="btn primary big" type="button">👀 إظهار السؤال</button>
+        <button id="h-skip" class="btn ghost" type="button">🔄 بدّل السؤال ده</button>
+        <button id="h-reveal" class="btn accent big" type="button">✅ إظهار الإجابة</button>
+        <button id="h-next" class="btn primary big" type="button">السؤال التالي ⬅</button>
+      </div>
+
+      <section class="card">
+        <h2>إجابات اللاعبين <span id="h-answered" class="muted small"></span></h2>
+        <p class="muted small">✓ تدّي النقطة (للي جاوب بصوته أو لو الإجابة صح بس مكتوبة بشكل مختلف)، ✗ تشيلها.</p>
+        <ul id="h-results" class="results"></ul>
+      </section>
+
+      <button id="h-end" class="btn danger-ghost" type="button">إنهاء اللعبة وإظهار الفائز</button>
+    </section>
+
+    <section class="card">
+      <h2>اللاعبين والترتيب</h2>
+      <ul id="h-players" class="players"></ul>
+      <p id="h-noplayers" class="muted">لسه مفيش حد دخل. ابعت الكود للاعبين.</p>
+    </section>
+
+    <details id="h-bank" class="card bank">
+      <summary>➕ أسئلتك الخاصة (<span id="h-mycount">0</span>)</summary>
+      <p class="muted small">ضيف أسئلة من عندك، بتتحفظ على الجهاز ده وبتدخل مع الأسئلة في اللعبة الجاية.</p>
+      <form id="f-q" autocomplete="off">
+        <label class="field"><span>الإيموجي</span><input id="q-emoji" maxlength="40" placeholder="🐘🔵" required></label>
+        <label class="field"><span>الإجابة الصحيحة</span><input id="q-answer" maxlength="80" placeholder="الفيل الأزرق" required></label>
+        <label class="field"><span>صيغ تانية مقبولة (افصل بينها بفاصلة)</span><input id="q-alts" maxlength="300" placeholder="الفيل الازرق، فيل ازرق"></label>
+        <div class="two">
+          <label class="field"><span>الفئة</span>
+            <select id="q-cat"><option>فيلم</option><option>مسلسل</option><option>أغنية</option><option>مثل</option><option>مكان</option><option>شخصية</option><option>كرتون</option></select>
+          </label>
+          <label class="field"><span>المستوى</span>
+            <select id="q-lvl"><option value="medium">متوسط</option><option value="hard">صعب</option></select>
+          </label>
+        </div>
+        <button class="btn primary" type="submit">ضيف السؤال</button>
+      </form>
+      <ul id="q-list" class="qlist"></ul>
+    </details>
+
+    <button id="h-close" class="btn danger-ghost" type="button">قفل الروم</button>
+  </main>
+
+  <!-- ===== اللاعب ===== -->
+  <main id="v-player" class="view" hidden>
+    <header class="bar">
+      <div>
+        <div class="bar-title" id="p-name"></div>
+        <div class="bar-sub">روم <span id="p-code" dir="ltr"></span></div>
+      </div>
+      <div class="score-pill"><b id="p-score">0</b><small>نقطة</small></div>
+    </header>
+
+    <div id="p-hostwarn" class="banner" hidden>الحكم فصل… مستنيينه يرجع</div>
+
+    <section id="p-stage" class="card stage">
+      <!-- بيتملى من app.js حسب المرحلة -->
+      <div id="p-wait" class="wait">
+        <div id="p-wait-emoji" class="wait-emoji">⏳</div>
+        <h2 id="p-wait-title">مستنيين الحكم يبدأ</h2>
+        <p id="p-wait-sub" class="muted"></p>
+      </div>
+
+      <div id="p-q" hidden>
+        <div class="progress small"><span id="p-prog"></span></div>
+        <div class="qmeta"><span id="p-cat" class="tag"></span><span id="p-lvl" class="tag"></span></div>
+        <div id="p-emoji" class="emoji-big"></div>
+        <div id="p-timer" class="timer" hidden><i></i></div>
+
+        <form id="f-ans" autocomplete="off">
+          <input id="p-input" maxlength="80" placeholder="اكتب إجابتك هنا…" enterkeyhint="send" aria-label="إجابتك">
+          <button id="p-send" class="btn primary big" type="submit">ابعت الإجابة</button>
+          <p class="muted small center">عندك محاولة واحدة بس. أو قول الإجابة بصوتك للحكم.</p>
+        </form>
+        <div id="p-sent" class="sent" hidden></div>
+
+        <div id="p-reveal" class="reveal" hidden></div>
+      </div>
+
+      <div id="p-final" class="final" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>الترتيب</h2>
+      <ul id="p-board" class="players"></ul>
+    </section>
+
+    <button id="p-leave" class="btn danger-ghost" type="button">اخرج من الروم</button>
+  </main>
+
+  <!-- ===== رسالة ===== -->
+  <main id="v-msg" class="view" hidden>
+    <div class="card msg">
+      <div id="m-emoji" class="wait-emoji">😕</div>
+      <h2 id="m-title"></h2>
+      <p id="m-text" class="muted"></p>
+      <button id="m-home" class="btn primary big" type="button">الرئيسية</button>
+    </div>
+  </main>
+
+  <footer class="ver">الإصدار <span id="ver">1.0.0</span></footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
