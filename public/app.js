@@ -1,5 +1,5 @@
 // تخمين الاسم من الإيموجي — الواجهة (حكم ولاعب)
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const $ = (id) => document.getElementById(id);
 const LEVEL = { medium: 'متوسط', hard: 'صعب', mixed: 'مخلوط' };
 
@@ -256,7 +256,8 @@ $('b-rehost').addEventListener('click', () => {
 });
 
 // ---------- الحكم ----------
-const settings = store.get('eg.settings') || { level: 'mixed', count: 10, timer: 0 };
+const settings = { section: 'emoji', level: 'mixed', count: 10, timer: 0, ...store.get('eg.settings') };
+const SECTION = { emoji: 'إيموجي', movies: 'أفلام ومسلسلات', football: 'كورة', mixed: 'كل الأقسام' };
 for (const seg of document.querySelectorAll('.seg')) {
   const name = seg.dataset.name;
   const mark = () => seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === String(settings[name])));
@@ -265,7 +266,7 @@ for (const seg of document.querySelectorAll('.seg')) {
     const b = e.target.closest('button');
     if (!b) return;
     const v = b.dataset.v;
-    settings[name] = name === 'level' || v === 'all' ? v : Number(v);
+    settings[name] = name === 'level' || name === 'section' || v === 'all' ? v : Number(v);
     store.set('eg.settings', settings);
     mark();
     renderPoolInfo();
@@ -275,12 +276,14 @@ for (const seg of document.querySelectorAll('.seg')) {
 function myQuestions() { return store.get('eg.custom') || []; }
 function renderPoolInfo() {
   if (!S || S.role !== 'host') return;
-  const mine = myQuestions();
-  const n = (lvl) => (lvl === 'mixed' ? S.bank.medium + S.bank.hard + mine.length
-    : S.bank[lvl] + mine.filter((q) => q.level === lvl).length);
-  const total = n(settings.level);
+  const secs = settings.section === 'mixed' ? Object.keys(S.bank) : [settings.section];
+  const lvls = settings.level === 'mixed' ? ['medium', 'hard'] : [settings.level];
+  let total = 0;
+  for (const s of secs) for (const l of lvls) total += S.bank[s]?.[l] || 0;
+  total += myQuestions().filter((q) => secs.includes(q.section || 'emoji') && lvls.includes(q.level)).length;
   const count = settings.count === 'all' ? total : Math.min(settings.count, total);
-  $('h-poolinfo').textContent = `${count} سؤال من بنك فيه ${total} سؤال (${LEVEL[settings.level]})`;
+  $('h-poolinfo').textContent = `${count} سؤال من ${total} سؤال متاح (${SECTION[settings.section]} · ${LEVEL[settings.level]})`;
+  $('h-start').disabled = total === 0;
 }
 
 $('h-start').addEventListener('click', () => {
@@ -347,25 +350,42 @@ $('h-qr').addEventListener('click', async () => {
 function renderMyQuestions() {
   const list = myQuestions();
   $('h-mycount').textContent = list.length;
-  $('q-list').innerHTML = list.map((q, i) => `
-    <li><span class="e">${esc(q.emoji)}</span><span class="a">${esc(q.answer)} <span class="muted small">· ${esc(q.category)} · ${LEVEL[q.level]}</span></span>
-    <button class="kick" type="button" data-i="${i}">مسح</button></li>`).join('');
+  $('q-list').innerHTML = list.map((q, i) => {
+    const sec = q.section || 'emoji';
+    const prompt = sec === 'emoji' ? `<span class="e">${esc(q.emoji)}</span>` : '';
+    const label = sec === 'emoji' ? esc(q.category) : `${SECTION[sec]}: ${esc(q.emoji)}`;
+    return `<li>${prompt}<span class="a">${esc(q.answer)} <span class="muted small">· ${label} · ${LEVEL[q.level]}</span></span>
+    <button class="kick" type="button" data-i="${i}">مسح</button></li>`;
+  }).join('');
   renderPoolInfo();
 }
+// شكل فورم السؤال حسب القسم: إيموجي ولا سؤال مكتوب
+function syncQForm() {
+  const isEmoji = $('q-sec').value === 'emoji';
+  $('q-emoji-lbl').textContent = isEmoji ? 'الإيموجي' : 'السؤال';
+  $('q-emoji').maxLength = isEmoji ? 40 : 200;
+  $('q-emoji').placeholder = isEmoji ? '🐘🔵' : ($('q-sec').value === 'football' ? 'مين كسب كأس العالم 2010؟' : 'مين بطل فيلم «الناظر»؟');
+  $('q-answer').placeholder = isEmoji ? 'الفيل الأزرق' : ($('q-sec').value === 'football' ? 'إسبانيا' : 'علاء ولي الدين');
+  $('q-cat-wrap').hidden = !isEmoji;
+}
+$('q-sec').addEventListener('change', syncQForm);
 $('f-q').addEventListener('submit', (e) => {
   e.preventDefault();
   const emoji = $('q-emoji').value.trim();
   const answer = $('q-answer').value.trim();
-  if (!emoji || !answer) return toast('اكتب الإيموجي والإجابة');
+  const section = $('q-sec').value;
+  if (!emoji || !answer) return toast(section === 'emoji' ? 'اكتب الإيموجي والإجابة' : 'اكتب السؤال والإجابة');
   const list = myQuestions();
   if (list.length >= 200) return toast('وصلت للحد الأقصى (200 سؤال)');
   list.push({
-    emoji, answer,
+    section, emoji, answer,
     alts: $('q-alts').value.split(/[،,]/).map((s) => s.trim()).filter(Boolean),
-    category: $('q-cat').value, level: $('q-lvl').value,
+    category: section === 'emoji' ? $('q-cat').value : SECTION[section], level: $('q-lvl').value,
   });
   store.set('eg.custom', list);
   e.target.reset();
+  $('q-sec').value = section; // نفضل على نفس القسم عشان لو هيضيف كذا سؤال ورا بعض
+  syncQForm();
   renderMyQuestions();
   toast('السؤال اتضاف ✅');
 });
@@ -438,6 +458,7 @@ function renderHost() {
     $('h-lvl').textContent = `${LEVEL[q.level]} · ${q.points} نقطة`;
     $('h-lvl').className = `tag ${q.level}`;
     $('h-emoji').textContent = q.emoji;
+    $('h-emoji').classList.toggle('qtext', (q.section || 'emoji') !== 'emoji');
     $('h-answer').textContent = q.answer;
     $('h-alts').textContent = q.alts?.length ? `مقبول كمان: ${q.alts.join('، ')}` : '';
 
@@ -556,6 +577,7 @@ function renderPlayer() {
   $('p-lvl').className = `tag ${q.level}`;
 
   const emojiEl = $('p-emoji');
+  emojiEl.classList.toggle('qtext', (q.section || 'emoji') !== 'emoji');
   if (fresh) {
     $('p-input').value = '';
     // كل الأجهزة تظهر السؤال في نفس اللحظة حسب ساعة السيرفر

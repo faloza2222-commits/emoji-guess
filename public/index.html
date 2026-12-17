@@ -21,7 +21,7 @@
     <header class="hero">
       <div class="hero-emoji" aria-hidden="true"><span>🎬</span><span>🤔</span><span>🎵</span></div>
       <h1>خمّن من الإيموجي</h1>
-      <p class="lead">الحكم يظهر شوية إيموجي، وإنتو تخمّنوا: فيلم؟ أغنية؟ مثل؟ الأسرع والأشطر ياخد النقط.</p>
+      <p class="lead">الحكم يظهر شوية إيموجي، وإنتو تخمّنوا: فيلم؟ أغنية؟ مثل؟ وكمان أسئلة أفلام ومسلسلات وكورة. الأشطر ياخد النقط.</p>
     </header>
 
     <form id="f-join" class="card" autocomplete="off" novalidate>
@@ -81,6 +81,15 @@
     <!-- الإعدادات (قبل اللعب وبعد النهاية) -->
     <section id="h-setup" class="card">
       <h2>إعدادات اللعبة</h2>
+      <div class="setting">
+        <span class="lbl">القسم</span>
+        <div class="seg sections" data-name="section">
+          <button type="button" data-v="emoji" class="on">🤔 إيموجي</button>
+          <button type="button" data-v="movies">🎬 أفلام ومسلسلات</button>
+          <button type="button" data-v="football">⚽ كورة</button>
+          <button type="button" data-v="mixed">🎲 مخلوط</button>
+        </div>
+      </div>
       <div class="setting">
         <span class="lbl">المستوى</span>
         <div class="seg" data-name="level">
@@ -156,11 +165,14 @@
       <summary>➕ أسئلتك الخاصة (<span id="h-mycount">0</span>)</summary>
       <p class="muted small">ضيف أسئلة من عندك، بتتحفظ على الجهاز ده وبتدخل مع الأسئلة في اللعبة الجاية.</p>
       <form id="f-q" autocomplete="off">
-        <label class="field"><span>الإيموجي</span><input id="q-emoji" maxlength="40" placeholder="🐘🔵" required></label>
+        <label class="field"><span>القسم</span>
+          <select id="q-sec"><option value="emoji">🤔 إيموجي</option><option value="movies">🎬 أفلام ومسلسلات</option><option value="football">⚽ كورة</option></select>
+        </label>
+        <label class="field"><span id="q-emoji-lbl">الإيموجي</span><input id="q-emoji" maxlength="40" placeholder="🐘🔵" required></label>
         <label class="field"><span>الإجابة الصحيحة</span><input id="q-answer" maxlength="80" placeholder="الفيل الأزرق" required></label>
         <label class="field"><span>صيغ تانية مقبولة (افصل بينها بفاصلة)</span><input id="q-alts" maxlength="300" placeholder="الفيل الازرق، فيل ازرق"></label>
         <div class="two">
-          <label class="field"><span>الفئة</span>
+          <label class="field" id="q-cat-wrap"><span>الفئة</span>
             <select id="q-cat"><option>فيلم</option><option>مسلسل</option><option>أغنية</option><option>مثل</option><option>مكان</option><option>شخصية</option><option>كرتون</option></select>
           </label>
           <label class="field"><span>المستوى</span>
@@ -232,7 +244,7 @@
     </div>
   </main>
 
-  <footer class="ver">الإصدار <span id="ver">1.0.0</span></footer>
+  <footer class="ver">الإصدار <span id="ver">1.1.0</span></footer>
 
   <script src="app.js" type="module"></script>
 </body>
