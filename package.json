@@ -1,0 +1,21 @@
+{
+  "name": "emoji-guess",
+  "version": "1.0.0",
+  "description": "تخمين الاسم من الإيموجي — روم مباشرة",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
