@@ -1,7 +1,7 @@
-{
+﻿{
   "name": "emoji-guess",
-  "version": "1.0.0",
-  "description": "تخمين الاسم من الإيموجي — روم مباشرة",
+  "version": "1.1.0",
+  "description": "تخمين الاسم من الإيموجي + أسئلة أفلام ومسلسلات وكورة — روم مباشرة",
   "type": "module",
   "private": true,
   "scripts": {

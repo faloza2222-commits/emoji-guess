@@ -1,9 +1,18 @@
 // تخمين الاسم من الإيموجي — منطق اللعبة (مشترك بين سيرفر Node و Cloudflare Worker)
 // السوكيت المطلوب: send(text)، readyState (1 = مفتوح)، وخاصية ctx
-import { QUESTIONS, POINTS, CATEGORIES } from './questions.mjs';
+import { QUESTIONS, POINTS, CATEGORIES, SECTIONS } from './questions.mjs';
 import { isCorrect } from './normalize.mjs';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
+
+// عدد الأسئلة في كل قسم ومستوى (بيظهر للحكم في الإعدادات)
+const BANK = {};
+for (const s of Object.keys(SECTIONS)) {
+  BANK[s] = {
+    medium: QUESTIONS.filter((q) => q.section === s && q.level === 'medium').length,
+    hard: QUESTIONS.filter((q) => q.section === s && q.level === 'hard').length,
+  };
+}
 
 const MAX_PLAYERS = 40;
 const SHOW_LEAD_MS = 700;              // السؤال يظهر عند الكل في لحظة واحدة بعد 0.7 ثانية
@@ -59,21 +68,24 @@ function sanitizeCustom(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
   for (const q of list.slice(0, 200)) {
-    const emoji = cleanText(q?.emoji, 40);
+    const section = SECTIONS[q?.section] ? q.section : 'emoji';
+    const emoji = cleanText(q?.emoji, section === 'emoji' ? 40 : 200);
     const answer = cleanText(q?.answer, 80);
     if (!emoji || !answer) continue;
     const alts = (Array.isArray(q.alts) ? q.alts : String(q.alts || '').split(/[،,]/))
       .map((a) => cleanText(a, 80)).filter(Boolean).slice(0, 10);
-    const category = CATEGORIES.includes(q.category) ? q.category : 'منوعات';
+    const category = section !== 'emoji' ? SECTIONS[section]
+      : CATEGORIES.includes(q.category) ? q.category : 'منوعات';
     const level = q.level === 'hard' ? 'hard' : 'medium';
-    out.push({ id: 'c' + out.length + '_' + answer, emoji, answer, alts, category, level, custom: true });
+    out.push({ id: 'c' + out.length + '_' + answer, section, emoji, answer, alts, category, level, custom: true });
   }
   return out;
 }
 
 function buildDeck(room, settings, custom) {
   const pool = [...QUESTIONS, ...custom].filter(
-    (q) => settings.level === 'mixed' || q.level === settings.level,
+    (q) => (settings.level === 'mixed' || q.level === settings.level)
+      && (settings.section === 'mixed' || q.section === settings.section),
   );
   // الأسئلة اللي اتسألت قبل كده في نفس الروم تيجي في الآخر
   const fresh = shuffle(pool.filter((q) => !room.used.has(q.id)));
@@ -100,7 +112,7 @@ function ranking(room) {
 }
 
 function qPublic(q) {
-  return { emoji: q.emoji, category: q.category, level: q.level, points: POINTS[q.level] };
+  return { emoji: q.emoji, section: q.section, category: q.category, level: q.level, points: POINTS[q.level] };
 }
 
 function hostState(room) {
@@ -108,7 +120,7 @@ function hostState(room) {
   const s = {
     t: 'state', role: 'host', v: VERSION, code: room.code, phase: room.phase,
     settings: room.settings, players: board(room), hostOnline: true,
-    bank: { medium: QUESTIONS.filter((q) => q.level === 'medium').length, hard: QUESTIONS.filter((q) => q.level === 'hard').length },
+    bank: BANK,
   };
   if (g && room.phase !== 'lobby') {
     const q = g.deck[g.index];
@@ -260,7 +272,8 @@ function hostAction(room, ws, m) {
       const level = ['medium', 'hard', 'mixed'].includes(m.level) ? m.level : 'mixed';
       const count = m.count === 'all' ? 'all' : [10, 20].includes(Number(m.count)) ? Number(m.count) : 10;
       const timer = [0, 15, 20, 30, 45, 60].includes(Number(m.timer)) ? Number(m.timer) : 0;
-      room.settings = { level, count, timer };
+      const section = SECTIONS[m.section] || m.section === 'mixed' ? m.section : 'emoji';
+      room.settings = { section, level, count, timer };
       const deck = buildDeck(room, room.settings, sanitizeCustom(m.custom));
       if (!deck.length) return error(ws, 'empty', 'مفيش أسئلة بالمستوى ده');
       for (const p of room.players.values()) p.score = 0;
@@ -367,7 +380,7 @@ function handle(ws, m) {
       const r = {
         code, hostToken: token(), host: null, hostOnline: false, hostLeftAt: null,
         players: new Map(), kicked: new Set(), used: new Set(), seq: 0, gameNo: 0,
-        phase: 'lobby', settings: { level: 'mixed', count: 10, timer: 0 }, game: null,
+        phase: 'lobby', settings: { section: 'emoji', level: 'mixed', count: 10, timer: 0 }, game: null,
         created: Date.now(), touched: Date.now(),
       };
       rooms.set(code, r);
